@@ -57,7 +57,7 @@
     "format:check": "prettier --check .",
     "fallow": "fallow",
     "fallow:audit": "fallow audit",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm build && pnpm test",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {

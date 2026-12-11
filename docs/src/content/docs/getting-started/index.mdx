@@ -17,7 +17,9 @@ three operations behind one type-safe model:
 
 <PackageManagers pkg="sepa-xml-ts" />
 
-ESM-only. Ships its own TypeScript declarations. Node 18+ required.
+ESM-only. Ships its own TypeScript declarations. `import` works on Node 18+, `require()` on Node
+20.19+ or 22.12+. For TypeScript settings, see
+[Runtime requirements](/reference/scope#runtime-requirements).
 
 ## Two entry points
 
@@ -37,7 +39,7 @@ you need belt-and-suspenders XSD validation.
 | `pain.001.003.03` (German DK CT variant)  | Yes   | Yes               | Yes          |
 | `pain.008.001.08` (SEPA Direct Debit)     | Yes   | Yes               | Yes          |
 | `pain.008.003.02` (German DK SDD variant) | Yes   | Yes               | Yes          |
-| `pain.001.001.03` (older ISO)             | No    | Yes (coexistence) | Yes          |
+| `pain.001.001.03` (older ISO)             | Yes   | Yes               | Yes          |
 | `pain.008.001.02` (older ISO)             | No    | Yes (coexistence) | Yes          |
 
 ## The model, not the XML
