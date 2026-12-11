@@ -17,13 +17,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # full history needed for audit base comparison
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: fallow-rs/fallow@d052786ef2baf78fa5b196f06dbccd6f0d26798e # v3.38.1
+      - uses: fallow-rs/fallow@1b963786a9816c2ff87ad6caf9b43ee6d97fb9f2 # v3.56.0
         env:
           # fallow-rs/fallow nests JavaScript actions (cache, codeql-action) that may pin Node.js 20.
           # GitHub is moving action runners to Node.js 24, so opt in early to catch breakage.
