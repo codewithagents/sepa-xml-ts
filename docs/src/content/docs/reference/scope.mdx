@@ -99,16 +99,17 @@ messages are not supported.
 ## Runtime requirements
 
 - Node.js 18 or later to `import` the package
-- Node.js 20.19 or later, or 22.12 or later, to `require()` it. Node.js 22.12 prints an
-  ExperimentalWarning, and older versions throw `ERR_REQUIRE_ESM`.
+- Node.js 20.19 or a later 20.x release, or Node.js 22.12 or later, to `require()` it. Node.js 22.12
+  prints an ExperimentalWarning. Other versions, such as 20.18 or 22.11, throw `ERR_REQUIRE_ESM`.
 - TypeScript 5.x (for type declarations; the compiled output is plain JavaScript)
 
 The package is ESM-only and has no CommonJS build. `require('sepa-xml-ts')` and
 `require('sepa-xml-ts/xsd')` load the ES modules through Node's built-in require(esm) support.
 
-A TypeScript project that compiles to CommonJS needs `module` set to `nodenext` or `node20` in
-`tsconfig.json`: with `node16` or `node18` the compiler reports error TS1479. With
-`moduleResolution: node` (node10), only `sepa-xml-ts` resolves, not `sepa-xml-ts/xsd`.
+A TypeScript project that compiles to CommonJS needs `module` set to `nodenext` (TypeScript 5.8 or
+later) or `node20` (TypeScript 5.9 or later) in `tsconfig.json`: with `node16` or `node18` the
+compiler reports error TS1479. With `moduleResolution: node` (node10), only `sepa-xml-ts` resolves,
+not `sepa-xml-ts/xsd`.
 
 ## Package versioning
 
