@@ -191,7 +191,8 @@ npm install sepa-xml-ts
 # or: pnpm add sepa-xml-ts
 ```
 
-ESM-only, ships its own type declarations. Node 18+.
+ESM-only, ships its own type declarations. `import` works on Node 18+, `require()` on Node 20.19+
+or 22.12+ (TypeScript settings: [Runtime requirements](https://sepa.codewithagents.de/reference/scope#runtime-requirements)).
 
 Every release is published to npm with provenance via OIDC Trusted Publishing, so you can
 verify the build attestation on the npm package page.

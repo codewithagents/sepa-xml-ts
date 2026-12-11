@@ -24,9 +24,9 @@ produces, reads, and validates ISO 20022 SEPA XML. It does not talk to banks.
 | Validate XML against the official ISO 20022 / EPC XSD                                                          | all 6 schemas                                             | ✅ Supported                 |
 | SEPA Creditor Identifier check digits (ISO 7064 MOD 97-10)                                                     | direct debit                                              | ✅ Supported                 |
 | Bank profiles: extra rules plus minor output tweaks (e.g. `requireBic`, `ibanBicCountryMatch`, `batchBooking`) | overlay                                                   | ✅ Supported                 |
-| pain.008 B2B specifics and sequence-type cross-field checks (R1/R2/R3)                                         | `pain.008`                                                | ✅ Supported                 |
+| pain.008 B2B specifics and sequence-type cross-field checks (R1/R2/R3/R4)                                      | `pain.008`                                                | ✅ Supported                 |
 | Structured creditor/debtor postal address (`PstlAdr`)                                                          | all write variants (DK variants: `Ctry` + `AdrLine` only) | ✅ Supported                 |
-| Ultimate creditor/debtor at transaction level (`UltmtCdtr` / `UltmtDbtr`, name only)                           | `pain.001.001.09` / `pain.008.001.08`                     | ✅ Supported                 |
+| Ultimate creditor/debtor at transaction level (`UltmtCdtr` / `UltmtDbtr`, name + optional OrgId/PrvtId)        | `pain.001.001.09` / `pain.008.001.08`                     | ✅ Supported                 |
 | Structured remittance / creditor reference (`RmtInf/Strd/CdtrRefInf`, conditional ISO 11649)                   | `pain.001.001.09` / `pain.008.001.08`                     | ✅ Supported                 |
 | Purpose and category purpose codes (`Purp` / `CtgyPurp`, ISO external codes, not list-validated)               | `pain.001.001.09` / `pain.008.001.08`                     | ✅ Supported                 |
 | SDD mandate amendment (`AmdmntInd` + `AmdmntInfDtls`, incl. SMNDA, minimal fields)                             | `pain.008.001.08`                                         | ✅ Supported                 |
@@ -98,9 +98,18 @@ messages are not supported.
 
 ## Runtime requirements
 
-- Node.js 18 or later
-- ESM module system (`"type": "module"` in package.json, or `.mjs` files)
+- Node.js 18 or later to `import` the package
+- Node.js 20.19 or a later 20.x release, or Node.js 22.12 or later, to `require()` it. Node.js 22.12
+  prints an ExperimentalWarning. Other versions, such as 20.18 or 22.11, throw `ERR_REQUIRE_ESM`.
 - TypeScript 5.x (for type declarations; the compiled output is plain JavaScript)
+
+The package is ESM-only and has no CommonJS build. `require('sepa-xml-ts')` and
+`require('sepa-xml-ts/xsd')` load the ES modules through Node's built-in require(esm) support.
+
+A TypeScript project that compiles to CommonJS needs `module` set to `nodenext` (TypeScript 5.8 or
+later) or `node20` (TypeScript 5.9 or later) in `tsconfig.json`: with `node16` or `node18` the
+compiler reports error TS1479. With `moduleResolution: node` (node10), only `sepa-xml-ts` resolves,
+not `sepa-xml-ts/xsd`.
 
 ## Package versioning
 
@@ -108,6 +117,6 @@ This library follows semantic versioning with conventional commits:
 
 - `feat:` commits trigger a minor version bump
 - `fix:` commits trigger a patch version bump
-- Pre-1.0: breaking model changes may appear in minor versions
+- `feat!:` commits and `BREAKING CHANGE` footers trigger a major version bump
 
-The current version is `0.x`. The public API may still change before `1.0`.
+The public API has been frozen since 1.0.0, so a breaking change only ships in a new major version.
