@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/codewithagents/sepa-xml-ts/compare/sepa-xml-ts-v1.2.0...sepa-xml-ts-v1.2.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** require fast-xml-parser 5.12.1 or later ([a33b46f](https://github.com/codewithagents/sepa-xml-ts/commit/a33b46f04111c0deb61e0b266260156927fd2595))
+* support package resolution from CommonJS consumers ([#57](https://github.com/codewithagents/sepa-xml-ts/issues/57)) ([b88fdb8](https://github.com/codewithagents/sepa-xml-ts/commit/b88fdb870a79c0a0b160a3ccd886c3fab474624e))
+
 ## [1.2.0](https://github.com/codewithagents/sepa-xml-ts/compare/sepa-xml-ts-v1.1.0...sepa-xml-ts-v1.2.0) (2026-11-02)
 
 
