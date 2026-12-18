@@ -10,17 +10,15 @@
 import { z } from 'zod'
 import { isValidIso11649Ref } from './iban.js'
 import { SepaCharset, type TextCharset } from './charset.js'
-import { IBANSchema, BICSchema, sepaText, sepaReference, sepaIdentifier } from './shared.js'
-
-// ---------------------------------------------------------------------------
-// Internal validators (not exported from public API)
-// ---------------------------------------------------------------------------
-
-// ISO 8601 datetime pattern (ISODateTime in XSD)
-const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/
-
-// ISO 8601 date pattern (ISODate in XSD, YYYY-MM-DD only, no time component)
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+import {
+  ISODateSchema,
+  ISODateTimeSchema,
+  IBANSchema,
+  BICSchema,
+  sepaText,
+  sepaReference,
+  sepaIdentifier,
+} from './shared.js'
 
 /**
  * Purpose code (Cd): ExternalPurpose1Code and ExternalCategoryPurpose1Code.
@@ -68,23 +66,6 @@ export type Purpose = z.infer<typeof PurposeSchema>
 export const CategoryPurposeSchema = z.union([PurposeCodeSchema, ProprietaryPurposeSchema])
 
 export type CategoryPurpose = z.infer<typeof CategoryPurposeSchema>
-
-/** ISODateTime: full datetime string */
-const ISODateTimeSchema = z
-  .string()
-  .regex(ISO_DATETIME_PATTERN, 'Must be a valid ISO 8601 datetime (e.g. 2024-01-15T10:00:00Z)')
-
-/**
- * ISODate: date only, no time component.
- * ReqdExctnDt uses DateAndDateTime2Choice which wraps Dt (date) or DtTm (datetime).
- * We always emit Dt (date only) for SEPA compliance.
- */
-const ISODateSchema = z
-  .string()
-  .regex(ISO_DATE_PATTERN, 'Must be a valid ISO 8601 date in YYYY-MM-DD format (no time component)')
-
-// IBANSchema and BICSchema are imported from ./shared.js (identical definitions in both
-// schema.ts and pain008.ts, extracted to avoid duplication).
 
 // ---------------------------------------------------------------------------
 // Money
