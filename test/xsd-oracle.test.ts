@@ -512,11 +512,12 @@ function arbPaymentBatch(charset: SepaCharset = 'basic'): fc.Arbitrary<PaymentBa
       id: arbSepaIdentifier(1, 35),
       executionDate: arbDate(),
       debtor: arbAccountParty(charset),
+      localInstrument: fc.option(fc.constant('INST' as const), { nil: undefined }),
       categoryPurpose: arbPurposeCode(),
       transfers: fc.array(arbTransfer(charset), { minLength: 1, maxLength: 5 }),
     })
     .map((batch) => {
-      // Strip undefined categoryPurpose key so the generated model matches what the
+      // Strip undefined optional keys so the generated model matches what the
       // parser returns (absent fields must not appear as keys with undefined values).
       const out: Record<string, unknown> = {
         id: batch.id,
@@ -524,6 +525,7 @@ function arbPaymentBatch(charset: SepaCharset = 'basic'): fc.Arbitrary<PaymentBa
         debtor: batch.debtor,
         transfers: batch.transfers,
       }
+      if (batch.localInstrument !== undefined) out['localInstrument'] = batch.localInstrument
       if (batch.categoryPurpose !== undefined) out['categoryPurpose'] = batch.categoryPurpose
       return out as PaymentBatch
     })

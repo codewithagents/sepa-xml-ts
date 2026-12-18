@@ -85,6 +85,26 @@ The writer derives the following fields from the model. You do not supply them:
 | `PmtInf/PmtTpInf/SvcLvl/Cd` | Always `SEPA`                                         |
 | `PmtInf/ChrgBr`             | Always `SLEV`                                         |
 
+## Instant credit transfers (SCT Inst)
+
+Set `localInstrument: 'INST'` on a `PaymentBatch` to request instant processing for every
+transfer in that batch. For example, to mark just the first batch of the document above:
+
+```typescript
+const first = doc.batches[0]
+if (first) first.localInstrument = 'INST'
+const xml = writeCreditTransfer(doc)
+```
+
+In `pain.001.001.09`, the writer adds `LclInstrm/Cd` with value `INST` after `SvcLvl/Cd`
+(`SEPA`) and before any `CtgyPurp` in the batch's `PmtTpInf`. Omit the field for regular
+batches. Check with your bank before combining regular and instant batches in one file.
+The legacy ISO and German DK credit transfer writers reject this option.
+
+`parse` restores the batch flag. It rejects unsupported or transaction-level local
+instruments and payment methods other than `TRF`, rather than treating them as regular transfers.
+The direct debit codes `CORE` and `B2B` do not apply to credit transfers.
+
 ## Structured postal address
 
 Each party (debtor and creditor) accepts an optional structured `address`, emitted as a

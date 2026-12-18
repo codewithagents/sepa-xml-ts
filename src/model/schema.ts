@@ -638,6 +638,8 @@ function buildCreditTransferSchemas(charset: TextCharset) {
       executionDate: ISODateSchema,
       /** Debtor party (Dbtr + DbtrAcct/IBAN + DbtrAgt/BIC). */
       debtor: AccountParty,
+      /** Request SCT Inst for this batch (PmtTpInf/LclInstrm/Cd), pain.001.001.09 only. */
+      localInstrument: z.literal('INST').optional(),
       /**
        * Batch-level category purpose (PmtTpInf/CtgyPurp), CategoryPurpose1Choice (Cd XOR Prtry).
        * A plain string is the Cd code path (ExternalCategoryPurpose1Code, open string, 1-4 chars,

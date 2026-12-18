@@ -215,6 +215,12 @@ if (!result.ok) {
 }
 ```
 
+For an **instant credit transfer (SCT Inst)**, set `localInstrument: "INST"` on the batch,
+not on individual transfers. The default `pain.001.001.09` writer adds
+`PmtTpInf/LclInstrm/Cd` only to that batch. Omit the field for a regular transfer.
+Legacy ISO and German DK writers throw rather than dropping the request. Check whether
+your bank accepts SCT Inst and mixed batches.
+
 ## Parse
 
 `parse` turns SEPA XML back into a model, reconstructing `Money` from the formatted amount. It

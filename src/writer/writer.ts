@@ -138,9 +138,12 @@ export function writeCreditTransfer(
     }
   }
 
-  // Ultimate parties are only supported for pain.001.001.09. Fail loud rather than
-  // silently drop ultimate-party data when a legacy or DK variant is selected.
+  // Reject modern-only fields rather than silently dropping them in legacy or DK output.
   if (variant !== 'pain.001.001.09') {
+    if (doc.batches.some((batch) => batch.localInstrument !== undefined)) {
+      throw new Error(`localInstrument is not supported for variant ${variant}`)
+    }
+
     const hasUltimate = doc.batches.some((batch) =>
       batch.transfers.some(
         (tx) => tx.ultimateDebtor !== undefined || tx.ultimateCreditor !== undefined
@@ -149,22 +152,14 @@ export function writeCreditTransfer(
     if (hasUltimate) {
       throw new Error(`ultimate party is not yet supported for variant ${variant}`)
     }
-  }
 
-  // Structured remittance is only supported for pain.001.001.09. Fail loud rather
-  // than silently drop structured remittance data when a legacy or DK variant is selected.
-  if (variant !== 'pain.001.001.09') {
     const hasStructuredRemittance = doc.batches.some((batch) =>
       batch.transfers.some((tx) => tx.structuredRemittance !== undefined)
     )
     if (hasStructuredRemittance) {
       throw new Error(`structured remittance is not yet supported for variant ${variant}`)
     }
-  }
 
-  // Purpose codes (Purp and CtgyPurp) are only supported for pain.001.001.09. Fail loud
-  // rather than silently drop purpose data when a legacy or DK variant is selected.
-  if (variant !== 'pain.001.001.09') {
     const hasPurpose =
       doc.batches.some((batch) => batch.categoryPurpose !== undefined) ||
       doc.batches.some((batch) => batch.transfers.some((tx) => tx.purpose !== undefined))
@@ -225,6 +220,9 @@ function writeCreditTransfer09(
     // PaymentTypeInformation26 child order: InstrPrty, SvcLvl, LclInstrm, CtgyPurp (LAST)
     lines.push(`      <PmtTpInf>`)
     emitSvcLvl(lines)
+    if (batch.localInstrument === 'INST') {
+      lines.push('        <LclInstrm>', '          <Cd>INST</Cd>', '        </LclInstrm>')
+    }
     // CtgyPurp is the last child of PmtTpInf (PaymentTypeInformation26)
     emitCtgyPurp(lines, batch.categoryPurpose)
     lines.push(`      </PmtTpInf>`)
