@@ -715,6 +715,11 @@ function extractPaymentBatch(pmtInfEl: unknown): PaymentBatch | null {
   const id = textAt(pmtInfEl, 'PmtInfId')
   if (!id) return null
 
+  // The writer always emits TRF. Other ISO payment methods cannot round-trip.
+  if (textAt(pmtInfEl, 'PmtMtd') !== 'TRF') {
+    throw new UnreadableElementError('Expected <PmtMtd>TRF</PmtMtd> in a credit transfer batch')
+  }
+
   // pain.001.001.09 wraps the date in DateAndDateTime2Choice: <ReqdExctnDt><Dt>YYYY-MM-DD</Dt></ReqdExctnDt>
   // pain.001.001.03 emits a plain text element: <ReqdExctnDt>YYYY-MM-DD</ReqdExctnDt>
   const executionDate = textAt(pmtInfEl, 'ReqdExctnDt', 'Dt') ?? textAt(pmtInfEl, 'ReqdExctnDt')
