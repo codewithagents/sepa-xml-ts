@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: fallow-rs/fallow@1b963786a9816c2ff87ad6caf9b43ee6d97fb9f2 # v3.56.0
+      - uses: fallow-rs/fallow@78d3fa200bb9c467ab301581a550045875a4a0ce # v3.58.0
         env:
           # fallow-rs/fallow nests JavaScript actions (cache, codeql-action) that may pin Node.js 20.
           # GitHub is moving action runners to Node.js 24, so opt in early to catch breakage.

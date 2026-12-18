@@ -25,7 +25,7 @@ jobs:
       # Manifest mode: .release-please-manifest.json tracks the current version and
       # release-please-config.json keeps us pre-1.0 (minor bumps on feat, patch on
       # fix) instead of jumping to 1.0.0. Single package keyed at the repo root ".".
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
         with:
           config-file: release-please-config.json
@@ -61,7 +61,7 @@ jobs:
       # Pinned (not @latest) so a compromised npm release cannot run unreviewed code
       # in this privileged id-token: write job. Bump deliberately via PR.
       - name: Upgrade npm to pinned version (OIDC Trusted Publishing requires >=11.5.1)
-        run: npm install -g npm@11.5.1
+        run: npm install -g npm@11.21.3
       # setup-node injects NODE_AUTH_TOKEN into .npmrc, which blocks OIDC.
       # Remove it so npm falls back to the OIDC token exchange.
       - name: Remove injected auth token (npm will use OIDC Trusted Publishing)

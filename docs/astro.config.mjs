@@ -1,3 +1,4 @@
+import { unified } from '@astrojs/markdown-remark'
 import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
 import remarkGfm from 'remark-gfm'
@@ -12,7 +13,7 @@ export default defineConfig({
   // Explicitly enable GFM so markdown tables render in .mdx files
   // (Astro 7 + Starlight 0.42 do not apply it to MDX by default).
   markdown: {
-    remarkPlugins: [remarkGfm],
+    processor: unified({ remarkPlugins: [remarkGfm] }),
   },
   integrations: [
     starlight({

@@ -67,16 +67,16 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
-    "fallow": "3.56.0",
+    "eslint": "^10.17.0",
+    "fallow": "3.58.0",
     "fast-check": "^4.11.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "sepa": "^3.1.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
