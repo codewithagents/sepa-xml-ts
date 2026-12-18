@@ -18,24 +18,15 @@ import {
   creditTransferSchemasFor,
 } from './schema.js'
 import { isValidCreditorId } from './creditor-id.js'
-import { IBANSchema, BICSchema, sepaText, sepaReference, sepaIdentifier } from './shared.js'
-
-// ---------------------------------------------------------------------------
-// Internal validators
-// ---------------------------------------------------------------------------
-
-const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-const ISODateTimeSchema = z
-  .string()
-  .regex(ISO_DATETIME_PATTERN, 'Must be a valid ISO 8601 datetime')
-
-const ISODateSchema = z
-  .string()
-  .regex(ISO_DATE_PATTERN, 'Must be a valid ISO 8601 date in YYYY-MM-DD format')
-
-// IBANSchema and BICSchema are imported from ./shared.js (identical to schema.ts).
+import {
+  ISODateSchema,
+  ISODateTimeSchema,
+  IBANSchema,
+  BICSchema,
+  sepaText,
+  sepaReference,
+  sepaIdentifier,
+} from './shared.js'
 
 // ---------------------------------------------------------------------------
 // SequenceType: SEPA direct debit sequence types

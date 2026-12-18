@@ -16,6 +16,26 @@ import {
   type TextCharset,
 } from './charset.js'
 
+// XML Schema 1.0 excludes year zero. Zod checks Gregorian month lengths and leap years.
+function isCalendarDate(value: string): boolean {
+  return !value.startsWith('0000') && z.regexes.date.test(value)
+}
+
+export const ISODateSchema = z
+  .string()
+  .refine(isCalendarDate, 'Must be a valid ISO 8601 date in YYYY-MM-DD format')
+
+// Seconds are required. XSD allows midnight as 24:00:00 and offsets through ±14:00.
+const CLOCK =
+  /^(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?|24:00:00(?:\.0+)?)(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?$/
+export const ISODateTimeSchema = z
+  .string()
+  .refine(
+    (value) =>
+      value[10] === 'T' && isCalendarDate(value.slice(0, 10)) && CLOCK.test(value.slice(11)),
+    'Must be a valid ISO 8601 datetime'
+  )
+
 // ---------------------------------------------------------------------------
 // Shared: IBAN and BIC schemas
 // ---------------------------------------------------------------------------
