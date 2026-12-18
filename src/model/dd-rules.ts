@@ -214,3 +214,21 @@ export function checkDirectDebitRules(doc: DirectDebitDocument): ProfileIssue[] 
 
   return issues
 }
+
+/** Keep the public R1-R4 checks variant-neutral and report DK issues alongside R3. */
+export function checkVariantRules(doc: DirectDebitDocument, variant?: string): ProfileIssue[] {
+  const issues = checkDirectDebitRules(doc)
+  if (variant !== 'pain.008.003.02') return issues
+
+  // DK PaymentTypeInformationSDD/LclInstrm forbids mixing even for different mandates.
+  const instrument = doc.batches[0]?.localInstrument ?? 'CORE'
+  doc.batches.forEach((batch, i) => {
+    if ((batch.localInstrument ?? 'CORE') !== instrument) {
+      issues.push({
+        path: `batches.${i}.localInstrument`,
+        message: `Cannot mix CORE and B2B in the same ${variant} message`,
+      })
+    }
+  })
+  return issues
+}

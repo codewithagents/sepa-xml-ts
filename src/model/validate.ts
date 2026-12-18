@@ -3,12 +3,14 @@
  * Returns structured errors rather than throwing.
  */
 
+import { creditTransferSchema, directDebitSchema } from './variant.js'
+import type { CreditTransferVariant, DirectDebitVariant } from '../message-types.js'
 import { z } from 'zod'
-import { creditTransferSchemasFor, type CreditTransferDocument } from './schema.js'
-import { directDebitSchemasFor, type DirectDebitDocument } from './pain008.js'
+import type { CreditTransferDocument } from './schema.js'
+import type { DirectDebitDocument } from './pain008.js'
 import { resolveSepaCharset, SepaCharset } from './charset.js'
 import type { BankProfile, ProfileIssue } from '../profile/profile.js'
-import { checkDirectDebitRules } from './dd-rules.js'
+import { checkVariantRules } from './dd-rules.js'
 
 export type ValidationSuccess = { ok: true; data: CreditTransferDocument }
 export type ValidationFailure = { ok: false; errors: z.ZodIssue[]; profileIssues?: ProfileIssue[] }
@@ -19,7 +21,7 @@ export type DirectDebitValidationFailure = {
   ok: false
   errors: z.ZodIssue[]
   profileIssues?: ProfileIssue[]
-  /** Rule violations from checkDirectDebitRules (R1, R2, R3). Present when rules fail. */
+  /** Cross-field and target-specific rule violations. Present when rules fail. */
   ruleIssues?: ProfileIssue[]
 }
 export type DirectDebitValidationResult =
@@ -27,6 +29,9 @@ export type DirectDebitValidationResult =
 
 /** Options accepted by validateCreditTransfer and validateDirectDebit. */
 export interface ValidateOptions {
+  /** Apply the target's BIC, charset and mandate/instrument rules. Defaults to modern ISO.
+   * Writer-specific feature guards (such as unsupported DK amendments) still apply on write. */
+  variant?: CreditTransferVariant | DirectDebitVariant
   /**
    * A bank profile to run alongside the base Zod validation.
    * Profile issues are merged into the result; ok is true only if both pass.
@@ -49,7 +54,7 @@ export interface ValidateOptions {
  * if both the schema and the profile pass.
  *
  * @param input unknown input to validate
- * @param options optional validation options (profile, charset)
+ * @param options optional validation options (profile, charset, variant)
  * @returns ValidationResult with either the parsed data or the errors
  * @throws Error if options.charset is not 'basic' or 'extended'
  */
@@ -58,7 +63,7 @@ export function validateCreditTransfer(
   options?: ValidateOptions
 ): ValidationResult {
   const charset = resolveSepaCharset(options?.charset, SepaCharset.Basic)
-  const result = creditTransferSchemasFor(charset).CreditTransferDocument.safeParse(input)
+  const result = creditTransferSchema(charset, options?.variant).safeParse(input)
   if (!result.success) {
     return { ok: false, errors: result.error.issues }
   }
@@ -81,7 +86,7 @@ export function validateCreditTransfer(
  * if both the schema and the profile pass.
  *
  * @param input unknown input to validate
- * @param options optional validation options (profile, charset)
+ * @param options optional validation options (profile, charset, variant)
  * @returns DirectDebitValidationResult with either the parsed data or the errors
  * @throws Error if options.charset is not 'basic' or 'extended'
  */
@@ -90,13 +95,13 @@ export function validateDirectDebit(
   options?: ValidateOptions
 ): DirectDebitValidationResult {
   const charset = resolveSepaCharset(options?.charset, SepaCharset.Basic)
-  const result = directDebitSchemasFor(charset).DirectDebitDocument.safeParse(input)
+  const result = directDebitSchema(charset, options?.variant).safeParse(input)
   if (!result.success) {
     return { ok: false, errors: result.error.issues }
   }
 
   // Run cross-field SEPA rulebook checks (R1 signature<=collection, R2 OOFF single-use, R3 consistent scheme)
-  const ruleIssues = checkDirectDebitRules(result.data)
+  const ruleIssues = checkVariantRules(result.data, options?.variant)
   if (ruleIssues.length > 0) {
     return { ok: false, errors: [], ruleIssues }
   }
