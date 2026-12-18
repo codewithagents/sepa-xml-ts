@@ -504,7 +504,11 @@ function parseAmtElement(parent: unknown, ...path: string[]): Money | null {
   const amtEl = nav(parent, ...path)
   const amountStr = textOf(amtEl, path.at(-1) ?? '', ['Ccy'])
   if (amountStr === null) return null
-  return parseMoneyString(amountStr, attributeOf(amtEl, 'Ccy') ?? 'EUR')
+  const currency = attributeOf(amtEl, 'Ccy')
+  if (currency === null) {
+    throw new UnreadableElementError(`Missing required Ccy on <${path.at(-1)}>`)
+  }
+  return parseMoneyString(amountStr, currency)
 }
 
 /**
@@ -820,7 +824,7 @@ function extractAmendmentScalarFields(amdmntInfDtlsEl: unknown): Partial<Mandate
 }
 
 /**
- * Extract a MandateAmendment from an AmdmntInfDtls element, if present.
+ * Extract a MandateAmendment from MndtRltdInf when AmdmntInd is true.
  * Returns undefined when the element is absent or has no recognized fields.
  * Never returns an empty object, preserving round-trip deep-equality.
  *
@@ -837,7 +841,11 @@ function extractAmendmentScalarFields(amdmntInfDtlsEl: unknown): Partial<Mandate
  *
  * The OrgnlCdtrAgt(Acct), OrgnlDbtrAgtAcct and OrgnlTrckgDays sub-fields are not modelled and ignored.
  */
-function extractMandateAmendment(amdmntInfDtlsEl: unknown): MandateAmendment | undefined {
+function extractMandateAmendment(mandateEl: unknown): MandateAmendment | undefined {
+  const indicator = textAt(mandateEl, 'AmdmntInd')
+  // XML Schema boolean has two lexical forms for true.
+  if (indicator !== 'true' && indicator !== '1') return undefined
+  const amdmntInfDtlsEl = nav(mandateEl, 'AmdmntInfDtls')
   if (amdmntInfDtlsEl === null || amdmntInfDtlsEl === undefined) {
     return undefined
   }
@@ -866,17 +874,13 @@ function extractCollection(txEl: unknown): Collection | null {
   if (!amount) return null
 
   // Mandate: DrctDbtTx/MndtRltdInf
-  const mandateId = textAt(txEl, 'DrctDbtTx', 'MndtRltdInf', 'MndtId')
+  const mandateEl = nav(txEl, 'DrctDbtTx', 'MndtRltdInf')
+  const mandateId = textAt(mandateEl, 'MndtId')
   if (!mandateId) return null
-  const signatureDate = textAt(txEl, 'DrctDbtTx', 'MndtRltdInf', 'DtOfSgntr')
+  const signatureDate = textAt(mandateEl, 'DtOfSgntr')
   if (!signatureDate) return null
 
-  // Optional amendment: AmdmntInfDtls (only extracted when AmdmntInd=true is present)
-  const amdmntInd = textAt(txEl, 'DrctDbtTx', 'MndtRltdInf', 'AmdmntInd')
-  const amendment =
-    amdmntInd === 'true'
-      ? extractMandateAmendment(nav(txEl, 'DrctDbtTx', 'MndtRltdInf', 'AmdmntInfDtls'))
-      : undefined
+  const amendment = extractMandateAmendment(mandateEl)
 
   const mandate: Mandate = {
     id: mandateId,
@@ -932,6 +936,16 @@ function extractCollection(txEl: unknown): Collection | null {
   }
 }
 
+function extractLocalInstrument(pmtInfEl: unknown): LocalInstrument {
+  const instrument = nav(pmtInfEl, 'PmtTpInf', 'LclInstrm')
+  if (instrument === null || instrument === undefined) return 'CORE'
+  const code = textAt(instrument, 'Cd')
+  if ((code !== 'CORE' && code !== 'B2B') || child(instrument, 'Prtry') !== undefined) {
+    throw new UnreadableElementError('Expected LclInstrm with a CORE or B2B code')
+  }
+  return code
+}
+
 function extractDirectDebitBatch(pmtInfEl: unknown): DirectDebitBatch | null {
   if (!pmtInfEl || typeof pmtInfEl !== 'object') return null
 
@@ -948,13 +962,7 @@ function extractDirectDebitBatch(pmtInfEl: unknown): DirectDebitBatch | null {
   if (!validSeqTypes.includes(seqTpRaw as SequenceType)) return null
   const sequenceType = seqTpRaw as SequenceType
 
-  // Local instrument (PmtTpInf/LclInstrm/Cd) - always present in our writer
-  const lclInstrmRaw = textAt(pmtInfEl, 'PmtTpInf', 'LclInstrm', 'Cd')
-  const validLocalInstruments: LocalInstrument[] = ['CORE', 'B2B']
-  const localInstrument: LocalInstrument =
-    lclInstrmRaw !== null && validLocalInstruments.includes(lclInstrmRaw as LocalInstrument)
-      ? (lclInstrmRaw as LocalInstrument)
-      : 'CORE'
+  const localInstrument = extractLocalInstrument(pmtInfEl)
 
   // DrctDbtTxInf (always an array via isArray config)
   const txArray = nav(pmtInfEl, 'DrctDbtTxInf')
@@ -1351,14 +1359,19 @@ function parsePain008(parsed: unknown, version: string, charset: SepaCharset): P
     if (!hdr.ok) return hdr
     const { messageId, createdAt, initiatingParty, pmtInfArray } = hdr
 
-    // Extract creditor from the first PmtInf (same value is fanned out to all)
+    // The model can represent only one creditor across all batches.
     const creditor = extractCreditorFromPmtInf(pmtInfArray[0])
     if (!creditor) {
       return { ok: false, error: 'Failed to extract Creditor from first PmtInf' }
     }
 
+    // Both extractors (creditor and address) construct plain objects in fixed key order.
+    const creditorKey = JSON.stringify(creditor)
     const batches: DirectDebitBatch[] = []
-    for (const pmtInfEl of pmtInfArray) {
+    for (const [index, pmtInfEl] of pmtInfArray.entries()) {
+      if (index > 0 && JSON.stringify(extractCreditorFromPmtInf(pmtInfEl)) !== creditorKey) {
+        return { ok: false, error: `Missing or inconsistent creditor in PmtInf ${index + 1}` }
+      }
       const batch = extractDirectDebitBatch(pmtInfEl)
       if (!batch) {
         return { ok: false, error: 'Failed to extract DirectDebitBatch from PmtInf' }
