@@ -24,12 +24,8 @@
  * - RmtInf/Ustrd is emitted when remittanceInfo is present
  */
 
-import {
-  directDebitSchemasFor,
-  type DirectDebitDocument,
-  type Mandate,
-  type MandateAmendment,
-} from '../model/pain008.js'
+import { directDebitSchema } from '../model/variant.js'
+import type { DirectDebitDocument, Mandate, MandateAmendment } from '../model/pain008.js'
 import { sumMoney } from '../model/amount.js'
 import type { SepaCharset } from '../model/charset.js'
 import {
@@ -55,7 +51,7 @@ import {
   emitCdtrSchmeId,
 } from './xml-emit.js'
 import type { BankProfile } from '../profile/profile.js'
-import { checkDirectDebitRules } from '../model/dd-rules.js'
+import { checkVariantRules } from '../model/dd-rules.js'
 import type { DirectDebitVariant } from '../message-types.js'
 
 export type { DirectDebitVariant }
@@ -127,7 +123,7 @@ export function writeDirectDebit(
   )
 
   // Self-check: validate the model before writing
-  const parseResult = directDebitSchemasFor(charset).DirectDebitDocument.safeParse(input)
+  const parseResult = directDebitSchema(charset, variant).safeParse(input)
   if (!parseResult.success) {
     const messages = parseResult.error.issues
       .map((iss) => `${iss.path.join('.')}: ${iss.message}`)
@@ -138,7 +134,7 @@ export function writeDirectDebit(
 
   // Cross-field SEPA rulebook checks (R1 signature<=collection, R2 OOFF single-use, R3 consistent scheme).
   // Applies to both pain.008.001.08 and pain.008.003.02 since the shared entry point validates before dispatch.
-  const ruleIssues = checkDirectDebitRules(doc)
+  const ruleIssues = checkVariantRules(doc, variant)
   if (ruleIssues.length > 0) {
     throw new Error(`DirectDebitDocument violates SEPA rules: ${describeIssues(ruleIssues)}`)
   }

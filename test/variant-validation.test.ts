@@ -121,3 +121,146 @@ it.each(['23:59:59.123+14:00', '24:00:00.0-14:00', '00:00:00', '12:00:00Z'])(
     expect((await validateXsd(xml)).valid).toBe(true)
   }
 )
+
+const dk = { variant: 'pain.008.003.02' } as const
+const idPath = 'batches.1.collections.1.mandate.id'
+const oldPath = 'batches.1.collections.1.mandate.amendment.originalMandateId'
+
+it.each([
+  { id: 'M 1', original: undefined, paths: [idPath] },
+  { id: 'M1', original: 'Old ID', paths: [oldPath] },
+  { id: 'M 1', original: 'Old ID', paths: [idPath, oldPath] },
+])('reports DK spaces at $paths before the amendment guard', async ({ id, original, paths }) => {
+  const changed = {
+    ...mandate,
+    id,
+    ...(original === undefined ? {} : { amendment: { originalMandateId: original } }),
+  }
+  const doc = {
+    ...dd,
+    batches: [
+      debit,
+      { ...debit, id: 'B2', collections: [collection, { ...collection, mandate: changed }] },
+    ],
+  }
+  const result = validateDirectDebit(doc, dk)
+  expect(result.ok).toBe(false)
+  if (!result.ok) {
+    expect(result.errors.map((e) => e.path.join('.'))).toEqual(paths)
+    for (const issue of result.errors) expect(issue.message).toMatch(/spaces.*pain\.008\.003\.02/)
+  }
+  for (const path of paths)
+    expect(() => writeDirectDebit(doc, dk)).toThrow(
+      `${path}: Mandate identifiers must not contain spaces`
+    )
+  expect(validateDirectDebit(doc).ok).toBe(true)
+  const xml = writeDirectDebit(doc, { variant: 'pain.008.001.08' })
+  expect(xml).toContain(`<MndtId>${id}</MndtId>`)
+  if (original) expect(xml).toContain(`<OrgnlMndtId>${original}</OrgnlMndtId>`)
+  expect((await validateXsd(xml)).valid).toBe(true)
+})
+
+it('keeps DK amendments unsupported and checks both ID restrictions against the DK XSD', async () => {
+  const amended = {
+    ...collection,
+    mandate: { ...mandate, amendment: { originalMandateId: 'Old-ID' } },
+  }
+  expect(() =>
+    writeDirectDebit({ ...dd, batches: [{ ...debit, collections: [amended] }] }, dk)
+  ).toThrow(/mandate amendment is not yet supported/)
+  const xml = writeDirectDebit(dd, dk)
+  expect((await validateXsd(xml)).valid).toBe(true)
+  expect((await validateXsd(xml.replace('<MndtId>M', '<MndtId>M 1'))).valid).toBe(false)
+  const amendedXml = xml.replace(
+    '</DtOfSgntr>',
+    '</DtOfSgntr><AmdmntInd>true</AmdmntInd><AmdmntInfDtls><OrgnlMndtId>Old-ID</OrgnlMndtId></AmdmntInfDtls>'
+  )
+  expect((await validateXsd(amendedXml)).valid).toBe(true)
+  expect((await validateXsd(amendedXml.replace('Old-ID', 'Old ID'))).valid).toBe(false)
+})
+
+it('requires a single DK local instrument even across distinct mandates', async () => {
+  const b2b = {
+    ...debit,
+    id: 'B2',
+    localInstrument: 'B2B' as const,
+    collections: [{ ...collection, mandate: { ...mandate, id: 'M2' } }],
+  }
+  const mixed = { ...dd, batches: [debit, b2b] }
+  expect(validateDirectDebit(mixed, dk)).toMatchObject({
+    ok: false,
+    ruleIssues: [{ path: 'batches.1.localInstrument' }],
+  })
+  expect(() => writeDirectDebit(mixed, dk)).toThrow(
+    /batches.1.localInstrument: Cannot mix CORE and B2B/
+  )
+  expect((await validateXsd(writeDirectDebit(mixed))).valid).toBe(true)
+  const matching = { ...dd, batches: [debit, { ...b2b, localInstrument: 'CORE' as const }] }
+  expect(validateDirectDebit(matching, dk).ok).toBe(true)
+  expect((await validateXsd(writeDirectDebit(matching, dk))).valid).toBe(true)
+})
+
+it.each(['ABCDDE01', 'ABCDDE11', 'ABCDDE2OXXX', 'ABC1DE21'])(
+  'rejects %s at every old BIC position but permits modern BICFI',
+  async (bic) => {
+    const account = { ...party, bic }
+    const sct = {
+      ...ct,
+      batches: [{ ...batch, debtor: account, transfers: [{ ...transfer, creditor: account }] }],
+    }
+    const sdd = {
+      ...dd,
+      creditor: { ...dd.creditor, bic },
+      batches: [{ ...debit, collections: [{ ...collection, debtor: account }] }],
+    }
+    for (const variant of ['pain.001.001.03', 'pain.001.003.03'] as const) {
+      expect(validateCreditTransfer(sct, { variant })).toMatchObject({
+        ok: false,
+        errors: [
+          { path: ['batches', 0, 'debtor', 'bic'] },
+          { path: ['batches', 0, 'transfers', 0, 'creditor', 'bic'] },
+        ],
+      })
+      expect(() => writeCreditTransfer(sct, { variant })).toThrow(
+        /debtor.bic: Invalid BIC.*creditor.bic: Invalid BIC/
+      )
+    }
+    expect(validateDirectDebit(sdd, dk)).toMatchObject({
+      ok: false,
+      errors: [
+        { path: ['creditor', 'bic'] },
+        { path: ['batches', 0, 'collections', 0, 'debtor', 'bic'] },
+      ],
+    })
+    expect(() => writeDirectDebit(sdd, dk)).toThrow(
+      /creditor.bic: Invalid BIC.*debtor.bic: Invalid BIC/
+    )
+    expect((await validateXsd(writeCreditTransfer(sct))).valid).toBe(true)
+    expect((await validateXsd(writeDirectDebit(sdd))).valid).toBe(true)
+  }
+)
+
+it.each(['ABCDDE21', 'ABCDDE21XXX'])(
+  'checks %s against each old BICIdentifier oracle',
+  async (bic) => {
+    const sct = { ...ct, batches: [{ ...batch, debtor: { ...party, bic } }] }
+    const sdd = { ...dd, creditor: { ...dd.creditor, bic } }
+    for (const xml of [
+      writeCreditTransfer(sct, { variant: 'pain.001.001.03' }),
+      writeCreditTransfer(sct, { variant: 'pain.001.003.03' }),
+      writeDirectDebit(sdd, dk),
+    ]) {
+      expect((await validateXsd(xml)).valid).toBe(true)
+      expect((await validateXsd(xml.replace(bic, 'ABCDDE01'))).valid).toBe(false)
+    }
+  }
+)
+
+it('rejects mismatched targets and incompatible DK charset options', () => {
+  expect(validateCreditTransfer(ct, dk).ok).toBe(false)
+  expect(validateDirectDebit(dd, { variant: 'pain.001.001.03' }).ok).toBe(false)
+  expect(validateDirectDebit(dd, { ...dk, charset: 'extended' }).ok).toBe(false)
+  expect(validateCreditTransfer(ct, { variant: 'pain.001.003.03', charset: 'extended' }).ok).toBe(
+    false
+  )
+})

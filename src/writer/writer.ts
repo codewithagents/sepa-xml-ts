@@ -26,7 +26,8 @@
  * - RmtInf/Ustrd is emitted when remittanceInfo is present on a Transfer
  */
 
-import { creditTransferSchemasFor, type CreditTransferDocument } from '../model/schema.js'
+import { creditTransferSchema } from '../model/variant.js'
+import type { CreditTransferDocument } from '../model/schema.js'
 import type { SepaCharset } from '../model/charset.js'
 import { sumMoney } from '../model/amount.js'
 import {
@@ -126,7 +127,7 @@ export function writeCreditTransfer(
   )
 
   // Self-check: validate the model before writing
-  const parseResult = creditTransferSchemasFor(charset).CreditTransferDocument.safeParse(input)
+  const parseResult = creditTransferSchema(charset, variant).safeParse(input)
   if (!parseResult.success) {
     const messages = parseResult.error.issues
       .map((iss) => `${iss.path.join('.')}: ${iss.message}`)
