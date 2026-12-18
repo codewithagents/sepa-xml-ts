@@ -26,6 +26,7 @@
  * - RmtInf/Ustrd is emitted when remittanceInfo is present on a Transfer
  */
 
+import { validateInput } from './validate-input.js'
 import { creditTransferSchema } from '../model/variant.js'
 import type { CreditTransferDocument } from '../model/schema.js'
 import type { SepaCharset } from '../model/charset.js'
@@ -126,15 +127,7 @@ export function writeCreditTransfer(
     'pain.001.001.09'
   )
 
-  // Self-check: validate the model before writing
-  const parseResult = creditTransferSchema(charset, variant).safeParse(input)
-  if (!parseResult.success) {
-    const messages = parseResult.error.issues
-      .map((iss) => `${iss.path.join('.')}: ${iss.message}`)
-      .join('; ')
-    throw new Error(`Invalid CreditTransferDocument: ${messages}`)
-  }
-  const doc = parseResult.data
+  const doc = validateInput('CreditTransferDocument', creditTransferSchema(charset, variant), input)
 
   // Profile check: run after base validation so the doc is known-good
   const profile = options?.profile

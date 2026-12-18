@@ -24,6 +24,7 @@
  * - RmtInf/Ustrd is emitted when remittanceInfo is present
  */
 
+import { validateInput } from './validate-input.js'
 import { directDebitSchema } from '../model/variant.js'
 import type { DirectDebitDocument, Mandate, MandateAmendment } from '../model/pain008.js'
 import { sumMoney } from '../model/amount.js'
@@ -122,15 +123,7 @@ export function writeDirectDebit(
     'pain.008.001.08'
   )
 
-  // Self-check: validate the model before writing
-  const parseResult = directDebitSchema(charset, variant).safeParse(input)
-  if (!parseResult.success) {
-    const messages = parseResult.error.issues
-      .map((iss) => `${iss.path.join('.')}: ${iss.message}`)
-      .join('; ')
-    throw new Error(`Invalid DirectDebitDocument: ${messages}`)
-  }
-  const doc = parseResult.data
+  const doc = validateInput('DirectDebitDocument', directDebitSchema(charset, variant), input)
 
   // Cross-field SEPA rulebook checks (R1 signature<=collection, R2 OOFF single-use, R3 consistent scheme).
   // Applies to both pain.008.001.08 and pain.008.003.02 since the shared entry point validates before dispatch.
