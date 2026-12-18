@@ -734,8 +734,6 @@ function extractBatchTransfers(pmtInfEl: unknown): Transfer[] | null {
 }
 
 function extractPaymentBatch(pmtInfEl: unknown, version: string): PaymentBatch | null {
-  if (!pmtInfEl || typeof pmtInfEl !== 'object') return null
-
   const id = textAt(pmtInfEl, 'PmtInfId')
   if (!id) return null
 

@@ -29,6 +29,13 @@ describe('SCT payment method', () => {
     }
   )
 
+  it.each(['PmtInfId', 'ReqdExctnDt'])('requires %s even on a later batch', (field) => {
+    const xml = writeCreditTransfer(GOLDEN_CREDIT_TRANSFER)
+    const start = xml.lastIndexOf(`<${field}>`)
+    const end = xml.lastIndexOf(`</${field}>`) + field.length + 3
+    expect(parse(xml.slice(0, start) + xml.slice(end)).ok).toBe(false)
+  })
+
   it('requires a method in every batch', () => {
     const xml = writeCreditTransfer(GOLDEN_CREDIT_TRANSFER)
     expect(parse(xml.replace('<PmtMtd>TRF</PmtMtd>', '')).ok).toBe(false)
