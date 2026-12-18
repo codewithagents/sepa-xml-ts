@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/codewithagents/sepa-xml-ts/compare/sepa-xml-ts-v1.2.1...sepa-xml-ts-v1.3.0) (2026-12-18)
+
+
+### Features
+
+* **sct:** round-trip instant credit transfer batches in pain.001.001.09 ([4c4c738](https://github.com/codewithagents/sepa-xml-ts/commit/4c4c73840d1ec167947af80ec70ed17952804870))
+
+
+### Bug Fixes
+
+* **model:** validate calendar dates, clock values and XML Schema offsets ([ae6dcd7](https://github.com/codewithagents/sepa-xml-ts/commit/ae6dcd78dffdbb79212b282c8118291c1ee5e991))
+* **parser:** prevent silent payment field substitutions and preserve numeric amendments ([#61](https://github.com/codewithagents/sepa-xml-ts/issues/61)) ([c5302e7](https://github.com/codewithagents/sepa-xml-ts/commit/c5302e72a3bc0307a41ef40fd3b9d89178d78267))
+* **parser:** reject credit transfer batches without a TRF payment method ([a409cfa](https://github.com/codewithagents/sepa-xml-ts/commit/a409cfa52151ad2458d1035d4c0b5935c7000f48))
+* **validation:** enforce DK mandate and legacy BIC restrictions by target ([5437d79](https://github.com/codewithagents/sepa-xml-ts/commit/5437d792481b2f67737d35dce2ca5f3a9f8406ed))
+
 ## [1.2.1](https://github.com/codewithagents/sepa-xml-ts/compare/sepa-xml-ts-v1.2.0...sepa-xml-ts-v1.2.1) (2026-12-11)
 
 
