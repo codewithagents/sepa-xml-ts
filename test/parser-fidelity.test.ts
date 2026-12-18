@@ -35,13 +35,17 @@ it.each(
   expect(parse(missing).ok).toBe(false)
 })
 
-it('does not silently invent currency for an optional remittance amount', async () => {
+it('rejects unsupported optional remittance amounts rather than defaulting or omitting them', async () => {
   const xml = sct.replace(
     '<Ustrd>Invoice 2025/001</Ustrd>',
     '<Strd><RfrdDocAmt><RmtdAmt Ccy="EUR">12.00</RmtdAmt></RfrdDocAmt></Strd>'
   )
   expect((await validateXsd(xml)).valid).toBe(true)
   expect(parse(xml).ok).toBe(true)
+  const usd = xml.replace('<RmtdAmt Ccy="EUR">', '<RmtdAmt Ccy="USD">')
+  expect((await validateXsd(usd)).valid).toBe(true)
+  expect(parse(usd).ok).toBe(false)
+  expect(parse(xml.replace('>12.00</RmtdAmt>', '>bad</RmtdAmt>')).ok).toBe(false)
   expect(parse(xml.replace('<RmtdAmt Ccy="EUR">', '<RmtdAmt>')).ok).toBe(false)
 })
 

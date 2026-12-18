@@ -494,8 +494,8 @@ function extractCdOrPrtry(cdOrPrtryEl: unknown): string | { proprietary: string 
 
 /**
  * Parse an EUR amount element (e.g. InstdAmt, DuePyblAmt) which carries a Ccy attribute
- * and a text value: <DuePyblAmt Ccy="EUR">12.34</DuePyblAmt>. Returns null when absent
- * or not a valid EUR amount.
+ * and a text value: <DuePyblAmt Ccy="EUR">12.34</DuePyblAmt>. Returns null only when absent.
+ * Reject invalid amounts even in optional remittance fields rather than dropping them.
  *
  * @param parent the element that holds the amount element
  * @param path the path to the amount element
@@ -508,7 +508,11 @@ function parseAmtElement(parent: unknown, ...path: string[]): Money | null {
   if (currency === null) {
     throw new UnreadableElementError(`Missing required Ccy on <${path.at(-1)}>`)
   }
-  return parseMoneyString(amountStr, currency)
+  const money = parseMoneyString(amountStr, currency)
+  if (money === null) {
+    throw new UnreadableElementError(`Expected a valid EUR amount in <${path.at(-1)}>`)
+  }
+  return money
 }
 
 /**
