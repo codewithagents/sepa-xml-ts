@@ -701,7 +701,39 @@ function extractTransfer(txEl: unknown): Transfer | null {
   }
 }
 
-function extractPaymentBatch(pmtInfEl: unknown): PaymentBatch | null {
+function extractSctInstrument(pmtInfEl: unknown, version: string): PaymentBatch['localInstrument'] {
+  const instrument = nav(pmtInfEl, 'PmtTpInf', 'LclInstrm')
+  if (instrument == null) return undefined
+  if (
+    version !== 'pain.001.001.09' ||
+    textAt(instrument, 'Cd') !== 'INST' ||
+    nav(instrument, 'Prtry') != null
+  ) {
+    throw new UnreadableElementError(
+      'Only batch-level <LclInstrm><Cd>INST</Cd></LclInstrm> in pain.001.001.09 is supported'
+    )
+  }
+  return 'INST'
+}
+
+function extractBatchTransfers(pmtInfEl: unknown): Transfer[] | null {
+  // Transactions (CdtTrfTxInf is always an array via isArray config)
+  const txArray = nav(pmtInfEl, 'CdtTrfTxInf')
+  if (!Array.isArray(txArray) || txArray.length === 0) return null
+
+  const transfers: Transfer[] = []
+  for (const txEl of txArray) {
+    if (nav(txEl, 'PmtTpInf', 'LclInstrm') != null) {
+      throw new UnreadableElementError('Cannot represent transaction-level <LclInstrm> on a batch')
+    }
+    const transfer = extractTransfer(txEl)
+    if (!transfer) return null
+    transfers.push(transfer)
+  }
+  return transfers
+}
+
+function extractPaymentBatch(pmtInfEl: unknown, version: string): PaymentBatch | null {
   if (!pmtInfEl || typeof pmtInfEl !== 'object') return null
 
   const id = textAt(pmtInfEl, 'PmtInfId')
@@ -724,17 +756,10 @@ function extractPaymentBatch(pmtInfEl: unknown): PaymentBatch | null {
   const debtor = extractAccountParty(dbtrEl, dbtrAcctEl, dbtrAgtEl)
   if (!debtor) return null
 
-  // Transactions (CdtTrfTxInf is always an array via isArray config)
-  const txArray = nav(pmtInfEl, 'CdtTrfTxInf')
-  if (!Array.isArray(txArray) || txArray.length === 0) return null
+  const transfers = extractBatchTransfers(pmtInfEl)
+  if (!transfers) return null
 
-  const transfers: Transfer[] = []
-  for (const txEl of txArray) {
-    const transfer = extractTransfer(txEl)
-    if (!transfer) return null
-    transfers.push(transfer)
-  }
-
+  const localInstrument = extractSctInstrument(pmtInfEl, version)
   // Optional batch-level category purpose (PmtTpInf/CtgyPurp, CategoryPurpose1Choice: Cd or Prtry).
   const categoryPurpose: CategoryPurpose | undefined = extractPurposeChoice(
     nav(pmtInfEl, 'PmtTpInf', 'CtgyPurp')
@@ -744,6 +769,7 @@ function extractPaymentBatch(pmtInfEl: unknown): PaymentBatch | null {
     id,
     executionDate,
     debtor,
+    ...(localInstrument !== undefined ? { localInstrument } : {}),
     ...(categoryPurpose !== undefined ? { categoryPurpose } : {}),
     transfers,
   }
@@ -1313,7 +1339,7 @@ function parsePain001(parsed: unknown, version: string, charset: SepaCharset): P
 
     const batches: PaymentBatch[] = []
     for (const pmtInfEl of pmtInfArray) {
-      const batch = extractPaymentBatch(pmtInfEl)
+      const batch = extractPaymentBatch(pmtInfEl, version)
       if (!batch) {
         return { ok: false, error: 'Failed to extract PaymentBatch from PmtInf' }
       }

@@ -184,6 +184,7 @@ function fullCreditTransfer(
         id: 'FULL-BATCH-1',
         executionDate: '2025-01-20',
         debtor: { name: 'Debtor', iban: DEBTOR_IBAN, bic: 'COBADEFFXXX', address: FULL_ADDRESS },
+        localInstrument: 'INST',
         categoryPurpose: code('SALA'),
         transfers: [
           {
@@ -320,6 +321,10 @@ function ultimatePartyKinds(prefix: string): Record<string, FieldKind> {
 function remittanceKinds(prefix: string): Record<string, FieldKind> {
   const strd = `${prefix}.structuredRemittance`
   return {
+    [`${prefix}.amount.currencyCode`]: 'structured',
+    [`${strd}.referredDocumentAmount.duePayableAmount.currencyCode`]: 'structured',
+    [`${strd}.referredDocumentAmount.creditNoteAmount.currencyCode`]: 'structured',
+    [`${strd}.referredDocumentAmount.remittedAmount.currencyCode`]: 'structured',
     [`${prefix}.remittanceInfo`]: 'text',
     [`${strd}.referredDocuments[].type.proprietary`]: 'reference',
     [`${strd}.referredDocuments[].number`]: 'reference',
@@ -338,6 +343,7 @@ const CREDIT_TRANSFER_KINDS: Record<string, FieldKind> = {
   initiatingParty: 'text',
   'batches[].id': 'identifier',
   'batches[].executionDate': 'structured',
+  'batches[].localInstrument': 'structured',
   'batches[].categoryPurpose': 'reference',
   'batches[].categoryPurpose.proprietary': 'reference',
   ...accountPartyKinds('batches[].debtor'),
@@ -383,13 +389,15 @@ const DIRECT_DEBIT_KINDS: Record<string, FieldKind> = {
 // Schema walker and path helpers
 // ---------------------------------------------------------------------------
 
-const NON_STRING_LEAVES = new Set(['enum', 'literal', 'bigint', 'boolean'])
+const NON_STRING_LEAVES = new Set(['enum', 'bigint', 'boolean'])
 
 /** Every string leaf of a schema, as a path pattern with [] for array elements. */
 function stringLeafPaths(schema: z.ZodType, prefix = ''): string[] {
   const def = schema._zod.def as unknown as Record<string, unknown> & { type: string }
   const child = (key: string) => (prefix === '' ? key : `${prefix}.${key}`)
   switch (def.type) {
+    case 'literal':
+      return (def['values'] as unknown[]).some((value) => typeof value === 'string') ? [prefix] : []
     case 'string':
       return [prefix]
     case 'optional':
